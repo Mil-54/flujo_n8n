@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Inicio{% endblock %}
+{% block nav_home %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h2>Nueva evaluación</h2>
+        <p>Sube una imagen facial para detectar la emoción</p>
+    </div>
+</div>
+
+<div style="max-width:480px;">
+
+    <!-- Emotion Analysis -->
+    <div class="card">
+        <div class="section-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                <line x1="9" y1="9" x2="9.01" y2="9"/>
+                <line x1="15" y1="9" x2="15.01" y2="9"/>
+            </svg>
+            Análisis de emociones
+        </div>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:20px; line-height:1.55;">
+            Clasificación de expresiones faciales mediante redes neuronales convolucionales.
+        </p>
+        <form action="/predict/emotion" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="upload-zone" id="emotionZone">
+                <input type="file" name="image" id="emotion_file" accept=".jpg,.jpeg,.png"
+                       required onchange="previewFile(this, 'emotionPreview', 'emotionName')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <p id="emotionName">Subir imagen facial</p>
+                <span>JPG, PNG</span>
+            </div>
+            <div id="emotionPreview" style="display:none; margin-top:12px; text-align:center;">
+                <img id="emotionImg" style="max-height:140px; border-radius:var(--radius); border:1px solid var(--border);" alt="preview">
+            </div>
+            <button type="submit" class="btn-primary" style="width:100%; justify-content:center; margin-top:14px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                Analizar emoción
+            </button>
+        </form>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function previewFile(input, previewId, nameId) {
+        const file    = input.files[0];
+        const preview = document.getElementById(previewId);
+        const name    = document.getElementById(nameId);
+        if (!file) return;
+
+        name.textContent = file.name;
+        name.style.color = 'var(--accent)';
+
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = preview.querySelector('img');
+                img.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+</script>
+{% endblock %}

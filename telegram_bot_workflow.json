@@ -1,0 +1,588 @@
+{
+  "name": "🤖 Chatbot IA — CreditGuard & Emociones",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "7d4dc56c-a8dc-4909-b1f4-1ec67d2a0ce1",
+      "name": "📩 Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1,
+      "position": [
+        -880,
+        208
+      ],
+      "webhookId": "chatbot-main-webhook",
+      "credentials": {
+        "telegramApi": {
+          "id": "z0vvTxyKaCPbUpam",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nlet chatId = '';\nlet userText = '';\nlet messageType = 'text';\nlet hasPhoto = false;\nlet photoFileId = '';\nlet isCallback = false;\nlet callbackData = '';\nlet callbackQueryId = '';\n\nif (data.callback_query) {\n  isCallback = true;\n  callbackData = data.callback_query.data || '';\n  callbackQueryId = String(data.callback_query.id || '');\n  chatId = String(data.callback_query.message.chat.id);\n  userText = callbackData;\n} else if (data.message) {\n  chatId = String(data.message.chat.id);\n  if (data.message.photo && data.message.photo.length > 0) {\n    hasPhoto = true;\n    messageType = 'photo';\n    photoFileId = data.message.photo[data.message.photo.length - 1].file_id;\n    userText = (data.message.caption || 'emocion').toLowerCase();\n  } else {\n    userText = (data.message.text || '').toLowerCase().trim();\n  }\n}\n\nreturn { chatId, userText, messageType, hasPhoto, photoFileId, isCallback, callbackData, callbackQueryId };"
+      },
+      "id": "3215c724-aa2b-4d6b-9f08-99585b669970",
+      "name": "🔍 Extraer Datos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -656,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst text = (input.userText || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\nconst isCallback = input.isCallback;\nconst hasPhoto = input.hasPhoto;\n\nlet intent = 'unknown';\n\nif (isCallback) {\n  const cb = (input.callbackData || '').toLowerCase();\n  if (cb === 'credit' || cb === 'creditguard') intent = 'credit';\n  else if (cb === 'emotion' || cb === 'emocion') intent = 'emotion';\n  else if (cb === 'start' || cb === 'menu') intent = 'start';\n  else intent = cb;\n} else if (hasPhoto) {\n  intent = 'emotion';\n} else {\n  const startKw = ['/start','hola','hello','hi','buenas','menu','opciones','ayuda','help','empezar','comenzar','inicio'];\n  const creditKw = ['credito','credit','prestamo','financ','dinero','banco','riesgo','mora','creditguard','solvencia','score','historial'];\n  const emotionKw = ['emocion','emotion','cara','rostro','foto','photo','imagen','sentimiento','medico','medical','detectar','feliz','triste','enojado','salud'];\n  \n  if (startKw.some(kw => text.includes(kw))) intent = 'start';\n  else if (creditKw.some(kw => text.includes(kw))) intent = 'credit';\n  else if (emotionKw.some(kw => text.includes(kw))) intent = 'emotion';\n  else intent = 'unknown';\n}\n\nreturn { ...input, intent };"
+      },
+      "id": "47216196-b629-48de-a2e7-842078b67cd6",
+      "name": "🧠 Clasificador IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -448,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Responder callback query de Telegram para detener el spinner del botón\nconst input = $input.first().json;\nif (!input.isCallback || !input.callbackQueryId) {\n  return input;\n}\n\nconst TOKEN = $credentials?.telegramApi?.accessToken || '';\nif (!TOKEN) return input;\n\ntry {\n  const response = await fetch(\n    `https://api.telegram.org/bot${TOKEN}/answerCallbackQuery`,\n    {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ callback_query_id: input.callbackQueryId })\n    }\n  );\n} catch(e) {\n  // ignorar si falla, no es crítico\n}\n\nreturn input;"
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "✅ Answer Callback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json.intent }}",
+        "rules": {
+          "rules": [
+            {
+              "value2": "start"
+            },
+            {
+              "value2": "credit"
+            },
+            {
+              "value2": "emotion"
+            },
+            {
+              "value2": "unknown"
+            }
+          ]
+        },
+        "fallbackOutput": 3
+      },
+      "id": "da93f2c9-0366-4d09-beca-d895baf124a0",
+      "name": "🔀 Enrutador",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "👋 ¡Hola! Soy tu asistente de IA.\n\n¿Qué deseas hacer hoy?\n\nEscríbeme lo que necesitas:\n- \"Quiero analizar mi crédito\"\n- \"Analiza mi emoción\" (luego envía una foto)\n\nO pulsa un botón:",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "💰 Crédito",
+                    "callbackData": "credit"
+                  },
+                  {
+                    "text": "😊 Emoción",
+                    "callbackData": "emotion"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "9a7c1110-13c4-4bff-a305-fc3ca07be714",
+      "name": "📋 Enviar Menú",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "3a054ba3-d1cc-441c-91f9-3b21caec9b86",
+      "credentials": {
+        "telegramApi": {
+          "id": "z0vvTxyKaCPbUpam",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;\nconst input = $input.first().json;\nreturn {\n  chatId: input.chatId,\n  LIMIT_BAL: r(10000,500000), SEX: r(1,2), EDUCATION: r(1,4), MARRIAGE: r(1,3), AGE: r(21,65),\n  PAY_0: r(-1,2), PAY_2: r(-1,2), PAY_3: r(-1,2), PAY_4: r(-1,2), PAY_5: r(-1,2), PAY_6: r(-1,2),\n  BILL_AMT1: r(0,80000), BILL_AMT2: r(0,80000), BILL_AMT3: r(0,80000),\n  BILL_AMT4: r(0,80000), BILL_AMT5: r(0,80000), BILL_AMT6: r(0,80000),\n  PAY_AMT1: r(0,15000), PAY_AMT2: r(0,15000), PAY_AMT3: r(0,15000),\n  PAY_AMT4: r(0,15000), PAY_AMT5: r(0,15000), PAY_AMT6: r(0,15000)\n};"
+      },
+      "id": "83f916b2-c3fc-45fd-820e-c2cf74568328",
+      "name": "🎲 Generar Datos Crédito",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "⏳ Analizando tu perfil crediticio...",
+        "additionalFields": {}
+      },
+      "id": "91801378-b4c7-460f-ad00-5c672be7696e",
+      "name": "⏳ Espera Crédito",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        224,
+        112
+      ],
+      "webhookId": "b703e08f-64ff-4ca9-9d14-9baf4dddcdfa",
+      "credentials": {
+        "telegramApi": {
+          "id": "z0vvTxyKaCPbUpam",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://172.17.0.1:8000/predict",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ LIMIT_BAL: $json.LIMIT_BAL, SEX: $json.SEX, EDUCATION: $json.EDUCATION, MARRIAGE: $json.MARRIAGE, AGE: $json.AGE, PAY_0: $json.PAY_0, PAY_2: $json.PAY_2, PAY_3: $json.PAY_3, PAY_4: $json.PAY_4, PAY_5: $json.PAY_5, PAY_6: $json.PAY_6, BILL_AMT1: $json.BILL_AMT1, BILL_AMT2: $json.BILL_AMT2, BILL_AMT3: $json.BILL_AMT3, BILL_AMT4: $json.BILL_AMT4, BILL_AMT5: $json.BILL_AMT5, BILL_AMT6: $json.BILL_AMT6, PAY_AMT1: $json.PAY_AMT1, PAY_AMT2: $json.PAY_AMT2, PAY_AMT3: $json.PAY_AMT3, PAY_AMT4: $json.PAY_AMT4, PAY_AMT5: $json.PAY_AMT5, PAY_AMT6: $json.PAY_AMT6 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "8f614f79-acc1-4d24-8402-8e2d87170e1b",
+      "name": "🔗 Llamar CreditGuard API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        224,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('🎲 Generar Datos Crédito').item.json.chatId }}",
+        "text": "={{ \n  const prob = ($json.probability * 100).toFixed(1);\n  const pred = $json.default_prediction;\n  if (pred === 1) {\n    return '⚠️ *CRÉDITO DENEGADO*\\n\\nProbabilidad de incumplimiento: *' + prob + '%*\\n\\nSe detectó alto riesgo. Se recomienda mejorar el historial de pagos.\\n\\n_Análisis por CreditGuard IA_';\n  } else {\n    return '✅ *CRÉDITO APROBADO*\\n\\nProbabilidad de incumplimiento: *' + prob + '%*\\n\\n💚 Comportamiento de pago estable.\\n\\n_Análisis por CreditGuard IA_';\n  }\n}}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "98a2dbe5-6ada-4ddc-8e35-c60e0303a560",
+      "name": "📊 Resultado Crédito",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        448,
+        272
+      ],
+      "webhookId": "efe6c656-43d9-41bb-99bf-a1888af9593d",
+      "credentials": {
+        "telegramApi": {
+          "id": "z0vvTxyKaCPbUpam",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "📸 *Análisis de Emoción*\n\nEnvíame una foto de tu rostro y detectaré tu emoción al instante. 🔒",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "aa9bd088-5d06-46b4-8b9c-4b28bc981a6a",
+      "name": "📸 Pedir Foto",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        0,
+        384
+      ],
+      "webhookId": "3e4f1b3b-3dfc-4eaa-9480-f8812ada9252",
+      "credentials": {
+        "telegramApi": {
+          "id": "z0vvTxyKaCPbUpam",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.hasPhoto }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "f0d02b1a-3623-4245-8390-8ebf7ba80c2d",
+      "name": "🖼️ ¿Tiene Foto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        0,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.photoFileId }}",
+        "additionalFields": {}
+      },
+      "id": "816d3e5a-51b7-49ec-bba6-f5a71b18d371",
+      "name": "⬇️ Descargar Foto",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        224,
+        448
+      ],
+      "webhookId": "4fe81596-e14d-4550-aa98-6d09a19ef233",
+      "credentials": {
+        "telegramApi": {
+          "id": "z0vvTxyKaCPbUpam",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('🧠 Clasificador IA').item.json.chatId }}",
+        "text": "⏳ Procesando tu imagen...",
+        "additionalFields": {}
+      },
+      "id": "b0c5fda7-4c67-4cfb-bedd-be47ce07bbed",
+      "name": "⏳ Espera Emoción",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        224,
+        560
+      ],
+      "webhookId": "c4573f93-35d5-4181-8f7d-ad846117c131",
+      "credentials": {
+        "telegramApi": {
+          "id": "z0vvTxyKaCPbUpam",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://172.17.0.1:8080/api/predict/emotion",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "image",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "d6c1bacf-d1c0-44b2-be19-c08b510d4424",
+      "name": "🔗 Llamar Emociones API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        448,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.processed_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "c3754c2a-d50c-45ad-a44e-1f49e6c7dcbb",
+      "name": "⬇️ Descargar Resultado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        672,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('🧠 Clasificador IA').item.json.chatId }}",
+        "file": "data",
+        "additionalFields": {
+          "caption": "=🎭 *Emoción detectada:* {{ $('🔗 Llamar Emociones API').item.json.label }}\n\n_Análisis por Emociones IA_",
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "7957ba71-d605-41fb-b495-892d68785961",
+      "name": "🎭 Resultado Emoción",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        880,
+        448
+      ],
+      "webhookId": "019fffeb-6123-45a1-a8a0-4332dc0b0582",
+      "credentials": {
+        "telegramApi": {
+          "id": "z0vvTxyKaCPbUpam",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "🤔 No entendí tu mensaje.\n\nPuedes escribirme:\n• \"analizar crédito\"\n• \"detectar emoción\"\n\nO pulsa un botón:",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "💰 Crédito",
+                    "callbackData": "credit"
+                  },
+                  {
+                    "text": "😊 Emoción",
+                    "callbackData": "emotion"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "337229b8-9e99-43f3-8f4f-8efb78d5161d",
+      "name": "❓ No Entendido",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        0,
+        752
+      ],
+      "webhookId": "94cf58f0-72ff-4179-a4b4-0d198e04449e",
+      "credentials": {
+        "telegramApi": {
+          "id": "z0vvTxyKaCPbUpam",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "📩 Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "🔍 Extraer Datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔍 Extraer Datos": {
+      "main": [
+        [
+          {
+            "node": "🧠 Clasificador IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧠 Clasificador IA": {
+      "main": [
+        [
+          {
+            "node": "✅ Answer Callback",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "🔀 Enrutador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔀 Enrutador": {
+      "main": [
+        [
+          {
+            "node": "📋 Enviar Menú",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🎲 Generar Datos Crédito",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🖼️ ¿Tiene Foto?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "❓ No Entendido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🎲 Generar Datos Crédito": {
+      "main": [
+        [
+          {
+            "node": "⏳ Espera Crédito",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "🔗 Llamar CreditGuard API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔗 Llamar CreditGuard API": {
+      "main": [
+        [
+          {
+            "node": "📊 Resultado Crédito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🖼️ ¿Tiene Foto?": {
+      "main": [
+        [
+          {
+            "node": "⬇️ Descargar Foto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "📸 Pedir Foto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⬇️ Descargar Foto": {
+      "main": [
+        [
+          {
+            "node": "⏳ Espera Emoción",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "🔗 Llamar Emociones API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔗 Llamar Emociones API": {
+      "main": [
+        [
+          {
+            "node": "⬇️ Descargar Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⬇️ Descargar Resultado": {
+      "main": [
+        [
+          {
+            "node": "🎭 Resultado Emoción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "tags": [],
+  "pinData": {}
+}

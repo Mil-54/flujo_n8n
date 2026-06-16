@@ -1,0 +1,68 @@
+{
+  "name": "🤖 Chatbot IA — CreditGuard & Emociones",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "7d4dc56c-a8dc-4909-b1f4-1ec67d2a0ce1",
+      "name": "📩 Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "chatbot-main-webhook",
+      "credentials": {
+        "telegramApi": {
+          "id": "z0vvTxyKaCPbUpam",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://172.17.0.1:8000/telegram-webhook",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "3215c724-aa2b-4d6b-9f08-99585b669970",
+      "name": "🚀 Enviar a FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        260,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "📩 Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "🚀 Enviar a FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {}
+}

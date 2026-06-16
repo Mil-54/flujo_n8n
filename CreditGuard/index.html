@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CreditGuard | Análisis de Riesgo Crediticio</title>
+    <meta name="description" content="Sistema experto de análisis de riesgo crediticio con inteligencia artificial.">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app-wrapper">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+            </div>
+            <div>
+                <h1>Credit<span>Guard</span></h1>
+                <p>Motor de riesgo IA</p>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <span class="nav-label">Evaluación</span>
+            <button class="nav-link active" data-step="0" id="navStep0">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+                Datos del cliente
+            </button>
+            <button class="nav-link" data-step="1" id="navStep1">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+                </svg>
+                Historial de pagos
+            </button>
+            <button class="nav-link" data-step="2" id="navStep2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+                Montos y saldos
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button type="button" id="themeToggle" class="theme-btn">
+                <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+                <span id="themeText">Modo oscuro</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+
+        <header class="page-header">
+            <div class="page-title">
+                <h2>Nueva evaluación</h2>
+                <p>Complete los datos para analizar el perfil crediticio</p>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <button type="button" id="autoBtn" class="btn-ghost">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/>
+                        <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
+                    </svg>
+                    Datos de ejemplo
+                </button>
+                <button type="button" id="clearBtn" class="btn-ghost">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                        <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+                    </svg>
+                    Limpiar
+                </button>
+            </div>
+        </header>
+
+        <form id="predictionForm">
+
+            <!-- PASO 1 -->
+            <section class="form-step active card" id="step-0">
+                <div class="section-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    Información personal
+                </div>
+                <div class="fields-grid">
+                    <div class="field full">
+                        <label for="LIMIT_BAL">Límite de crédito aprobado</label>
+                        <div class="input-prefix">
+                            <span class="prefix">$</span>
+                            <input type="number" id="LIMIT_BAL" name="LIMIT_BAL" placeholder="0" required>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="SEX">Género</label>
+                        <select id="SEX" name="SEX" required>
+                            <option value="1">Masculino</option>
+                            <option value="2">Femenino</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="AGE">Edad</label>
+                        <input type="number" id="AGE" name="AGE" min="18" max="100" placeholder="30" required>
+                    </div>
+                    <div class="field">
+                        <label for="EDUCATION">Nivel educativo</label>
+                        <select id="EDUCATION" name="EDUCATION" required>
+                            <option value="1">Posgrado</option>
+                            <option value="2">Universidad</option>
+                            <option value="3">Preparatoria</option>
+                            <option value="4">Otro</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="MARRIAGE">Estado civil</label>
+                        <select id="MARRIAGE" name="MARRIAGE" required>
+                            <option value="1">Casado/a</option>
+                            <option value="2">Soltero/a</option>
+                            <option value="3">Otro</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PASO 2 -->
+            <section class="form-step card" id="step-1">
+                <div class="section-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+                    </svg>
+                    Estado de pagos por mes
+                </div>
+                <p class="section-hint">-1 = pago puntual · 0 = mínimo · 1+ = meses de retraso</p>
+                <div class="month-grid">
+                    <div class="month-field"><span class="month-badge">Sep</span><input type="number" id="PAY_0" name="PAY_0" value="0" required></div>
+                    <div class="month-field"><span class="month-badge">Ago</span><input type="number" id="PAY_2" name="PAY_2" value="0" required></div>
+                    <div class="month-field"><span class="month-badge">Jul</span><input type="number" id="PAY_3" name="PAY_3" value="0" required></div>
+                    <div class="month-field"><span class="month-badge">Jun</span><input type="number" id="PAY_4" name="PAY_4" value="0" required></div>
+                    <div class="month-field"><span class="month-badge">May</span><input type="number" id="PAY_5" name="PAY_5" value="0" required></div>
+                    <div class="month-field"><span class="month-badge">Abr</span><input type="number" id="PAY_6" name="PAY_6" value="0" required></div>
+                </div>
+            </section>
+
+            <!-- PASO 3 -->
+            <section class="form-step card" id="step-2">
+                <div class="amounts-columns">
+                    <div class="amounts-group">
+                        <div class="section-label">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                            </svg>
+                            Saldo de factura mensual
+                        </div>
+                        <div class="amounts-list">
+                            <div class="amount-row"><span>Septiembre</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="BILL_AMT1" name="BILL_AMT1" value="0" required></div></div>
+                            <div class="amount-row"><span>Agosto</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="BILL_AMT2" name="BILL_AMT2" value="0" required></div></div>
+                            <div class="amount-row"><span>Julio</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="BILL_AMT3" name="BILL_AMT3" value="0" required></div></div>
+                            <div class="amount-row"><span>Junio</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="BILL_AMT4" name="BILL_AMT4" value="0" required></div></div>
+                            <div class="amount-row"><span>Mayo</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="BILL_AMT5" name="BILL_AMT5" value="0" required></div></div>
+                            <div class="amount-row"><span>Abril</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="BILL_AMT6" name="BILL_AMT6" value="0" required></div></div>
+                        </div>
+                    </div>
+                    <div class="amounts-group">
+                        <div class="section-label">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                            </svg>
+                            Pago realizado mensual
+                        </div>
+                        <div class="amounts-list">
+                            <div class="amount-row"><span>Septiembre</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="PAY_AMT1" name="PAY_AMT1" value="0" required></div></div>
+                            <div class="amount-row"><span>Agosto</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="PAY_AMT2" name="PAY_AMT2" value="0" required></div></div>
+                            <div class="amount-row"><span>Julio</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="PAY_AMT3" name="PAY_AMT3" value="0" required></div></div>
+                            <div class="amount-row"><span>Junio</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="PAY_AMT4" name="PAY_AMT4" value="0" required></div></div>
+                            <div class="amount-row"><span>Mayo</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="PAY_AMT5" name="PAY_AMT5" value="0" required></div></div>
+                            <div class="amount-row"><span>Abril</span><div class="input-prefix"><span class="prefix">$</span><input type="number" id="PAY_AMT6" name="PAY_AMT6" value="0" required></div></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Footer navegación -->
+            <div class="form-footer">
+                <button type="button" id="prevBtn" class="btn-ghost" style="display:none">← Anterior</button>
+                <button type="button" id="nextBtn" class="btn-primary">Siguiente →</button>
+                <button type="submit" id="calculateBtn" class="btn-primary" style="display:none">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    Analizar riesgo
+                </button>
+            </div>
+        </form>
+
+        <!-- Resultado -->
+        <section id="resultSection" class="result-card hidden">
+            <div class="result-inner">
+                <div id="resultIcon" class="result-icon"></div>
+                <div class="result-body">
+                    <h2 id="resultTitle"></h2>
+                    <p id="resultDescription"></p>
+                    <div class="prob-bar">
+                        <div class="prob-header">
+                            <span>Índice de incumplimiento</span>
+                            <strong id="probValue">0%</strong>
+                        </div>
+                        <div class="prob-track">
+                            <div id="progressFill" class="prob-fill"></div>
+                        </div>
+                    </div>
+                    <button type="button" id="resetBtn" class="btn-ghost" style="margin-top:16px">← Nueva evaluación</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- Shutdown flotante -->
+<button type="button" id="shutdownBtn" class="btn-shutdown" title="Apagar servidor">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/>
+    </svg>
+</button>
+
+<script src="/static/script.js"></script>
+</body>
+</html>

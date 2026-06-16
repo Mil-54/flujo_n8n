@@ -1,0 +1,7 @@
+Django>=4.2
+opencv-python-headless
+mediapipe==0.10.9
+numpy
+pillow
+whitenoise
+gunicorn
